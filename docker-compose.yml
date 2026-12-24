@@ -1,0 +1,111 @@
+# Huddle — production-like stack.
+# nginx is the single entry point for HTTP and WebSockets. The SFU also publishes ONE
+# UDP/TCP port for WebRTC media, because browsers send RTP straight to the media server.
+
+x-api: &api
+  build:
+    context: ./backend
+  env_file: .env
+  volumes:
+    - audio:/data/audio
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  restart: unless-stopped
+  networks: [internal]
+
+services:
+  nginx:
+    build:
+      context: ./nginx
+    ports:
+      - "${NGINX_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+      sfu:
+        condition: service_started
+    restart: unless-stopped
+    networks: [internal]
+
+  frontend:
+    build:
+      context: ./frontend
+      target: runner
+    restart: unless-stopped
+    networks: [internal]
+
+  api:
+    <<: *api
+    environment:
+      RUN_MIGRATIONS: "1"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips="*"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  worker:
+    <<: *api
+    command: arq app.worker.WorkerSettings
+    depends_on:
+      api:
+        condition: service_healthy
+
+  sfu:
+    build:
+      context: ./sfu
+    env_file: .env
+    ports:
+      - "${RTC_PORT:-40000}:${RTC_PORT:-40000}/udp"
+      - "${RTC_PORT:-40000}:${RTC_PORT:-40000}/tcp"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [internal]
+
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-huddle}
+      POSTGRES_USER: ${POSTGRES_USER:-huddle}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-huddle}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [internal]
+
+volumes:
+  pgdata:
+  redisdata:
+  audio:
+
+networks:
+  internal:

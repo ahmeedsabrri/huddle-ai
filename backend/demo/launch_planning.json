@@ -1,0 +1,29 @@
+{
+  "title": "Mobile app v2 launch planning",
+  "speakers": {"demo": "Demo User", "sara": "Sara Benali", "omar": "Omar Haddad"},
+  "lines": [
+    ["demo", "Thanks for joining. The goal today is to agree on the launch date for version two of the mobile app and split the remaining work."],
+    ["sara", "From the design side, the new onboarding flow is finished. The only open item is the dark mode icons, which need one more review."],
+    ["omar", "On the backend, the payments API migration is about eighty percent done. The risky part is moving the old subscriptions to the new billing provider."],
+    ["demo", "How long do you need to finish the subscription migration safely?"],
+    ["omar", "I need about two weeks, including a dry run on a copy of production data."],
+    ["sara", "Can we still launch on March tenth if the migration takes two weeks?"],
+    ["demo", "That would leave only three days for QA, which is too tight. I suggest we move the launch to March seventeenth."],
+    ["omar", "I agree, March seventeenth gives us a full week of testing."],
+    ["sara", "Fine with me. That also gives marketing more time for the App Store screenshots."],
+    ["demo", "Okay, we decided: the launch date is March seventeenth."],
+    ["omar", "I'll run the subscription migration dry run by next Wednesday and share the report in the team channel."],
+    ["sara", "I will send the final dark mode icons to the developers by Friday."],
+    ["demo", "What about the push notification permission prompt? Last time the opt-in rate was only thirty two percent."],
+    ["sara", "We tested a version that explains the value before asking, and it reached forty seven percent in the prototype study."],
+    ["demo", "Great, let's go with the new permission prompt for the launch."],
+    ["omar", "One concern: the analytics SDK update increases the app size by four megabytes. Do we really need it for launch?"],
+    ["demo", "Good question. I'll check with the data team whether the old SDK is enough for the launch dashboards."],
+    ["sara", "Also, who is writing the release notes?"],
+    ["demo", "I will prepare the release notes and the internal launch announcement by March fourteenth."],
+    ["omar", "Should we do a staged rollout or release to everyone at once?"],
+    ["demo", "We agreed last quarter that big releases go out in stages. Let's do ten percent on day one, fifty percent on day three and everyone after a week if the crash rate stays under half a percent."],
+    ["sara", "Sounds good. I'll set up the crash rate alert in Firebase."],
+    ["demo", "Perfect. To summarise: launch on March seventeenth, staged rollout, new permission prompt. Thanks everyone."]
+  ]
+}
